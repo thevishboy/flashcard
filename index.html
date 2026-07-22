@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#131921">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Amazon Interview Flashcards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #131921;
+    --bg2: #1c2530;
+    --accent: #ff9900;
+    --accent2: #febd69;
+    --text: #f3f4f6;
+    --muted: #9aa5b1;
+    --card-front: #232f3e;
+    --card-back: #0f4c2f;
+  }
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header {
+    text-align: center;
+    padding: 16px 16px 8px;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  header h1 .amz { color: var(--accent); }
+  .counter {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Card area */
+  .stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 18px;
+    perspective: 1600px;
+    min-height: 0;
+  }
+  .card {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    height: 100%;
+    max-height: 620px;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0.15, 0.2, 1);
+  }
+  .card.flipped { transform: rotateY(180deg); }
+
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 22px;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    overflow: hidden;
+  }
+  .face-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .face-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 14px 4px;
+  }
+  .face-hint {
+    text-align: center;
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.55);
+    flex-shrink: 0;
+  }
+
+  .front {
+    background: linear-gradient(160deg, var(--card-front), #16202c);
+    border: 1px solid rgba(255,153,0,0.25);
+  }
+  .front .face-label { color: var(--accent2); }
+  .front .q {
+    font-size: 1.5rem;
+    line-height: 1.4;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .back {
+    background: linear-gradient(160deg, var(--card-back), #0a3521);
+    border: 1px solid rgba(52,211,153,0.3);
+    transform: rotateY(180deg);
+  }
+  .back .face-label { color: #6ee7b7; }
+  .back .a {
+    font-size: 1.7rem;
+    line-height: 1.45;
+    font-weight: 600;
+    text-align: center;
+  }
+  .back .a.empty {
+    font-size: 1.1rem;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* Controls */
+  .controls {
+    flex-shrink: 0;
+    display: flex;
+    gap: 12px;
+    padding: 12px 18px calc(16px + env(safe-area-inset-bottom));
+    max-width: 560px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  button {
+    flex: 1;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 16px 10px;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    color: #131921;
+    background: linear-gradient(180deg, var(--accent2), var(--accent));
+    box-shadow: 0 6px 16px rgba(255,153,0,0.3);
+    transition: transform 0.08s ease, filter 0.15s ease;
+  }
+  button.secondary {
+    color: var(--text);
+    background: var(--bg2);
+    box-shadow: none;
+    border: 1px solid rgba(255,255,255,0.12);
+    flex: 0 0 auto;
+    padding: 16px 20px;
+  }
+  button:active { transform: scale(0.96); filter: brightness(1.05); }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span class="amz">amazon</span> · Interview Flashcards</h1>
+    <div class="counter" id="counter">—</div>
+  </header>
+
+  <div class="stage">
+    <div class="card" id="card" role="button" aria-label="Flashcard, tap to flip">
+      <div class="face front">
+        <div class="face-label">Question</div>
+        <div class="face-body"><div class="q" id="qText">Loading…</div></div>
+        <div class="face-hint">Tap to reveal answer</div>
+      </div>
+      <div class="face back">
+        <div class="face-label">Answer</div>
+        <div class="face-body"><div class="a" id="aText"></div></div>
+        <div class="face-hint">Tap to flip back</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="secondary" id="flipBtn" aria-label="Flip card">Flip</button>
+    <button id="nextBtn">Next Question →</button>
+  </div>
+
+<script>
+const CARDS = [
+  {q:"Tell me about a time you solved a pain point for customers.", a:"Space unlock. Customer hygiene"},
+  {q:"Tell me about a time when you dealt with a demanding customer.", a:"Work at night."},
+  {q:"Tell me about a time you used customer feedback to drive innovation.", a:"Electronic equipment"},
+  {q:"Tell me about a time you had to prioritize a product feature based on discovering a new customer need.", a:"Electronic equipment"},
+  {q:"Tell me about a time you went above and beyond for a customer.", a:"Chairs for training room."},
+  {q:"How do you build credibility with new reports on a team you haven't built yourself?", a:"Ship change"},
+  {q:"Can you give me an example of how you manage conflict?", a:"Procurement vs Design vs Bizfin"},
+  {q:"How do you earn the trust of your team members?", a:"Saying sorry."},
+  {q:"How have you convinced others to take action?", a:"Vendors - work. Procurement, budgeting etc."},
+  {q:"Tell me about a time you had to make short-term sacrifices for long-term gains.", a:"Adopting SPRT pan-Navy - classes, lectures, initial friction, 24hrs calls"},
+  {q:"Tell me about a time you made a bold and difficult decision.", a:""},
+  {q:"Describe a challenging situation in which you had to step into a leadership role.", a:"Fire onboard Trikand"},
+  {q:"Tell me about a time when you decided to tackle a problem that was outside the scope of your role.", a:"SPRT analysis - software was not my part"},
+  {q:"Tell me about a time when your project failed.", a:"First time entry into Kochi"},
+  {q:"Tell me about a time you improved a complex process.", a:"Racking in a store"},
+  {q:"Tell me about a time when you solved a complex problem.", a:"Falling racks"},
+  {q:"Tell me about a time when you solved a complex problem with scarce resources.", a:""},
+  {q:"How do you handle roadblocks or obstacles?", a:"Clearing space"},
+  {q:"Tell me about a time you made a decision based on your instincts.", a:"Lost helicopter"},
+  {q:"Tell me about a time you had to make a decision without much customer data.", a:"Navigation - harbours"},
+  {q:"Tell me about a time when you had to convince team members on something you proposed.", a:""},
+  {q:"Give me an example of a calculated risk you took where speed was critical.", a:"Trikand fire - anchoring"},
+  {q:"Tell me about a skill you recently learned.", a:"Streamlit and python to create UI programs"},
+  {q:"Tell me about a time you built out a process.", a:"SPRT"},
+  {q:"Tell me about a time you exceeded expectations.", a:"Prototype for loose staples"},
+  {q:"Tell me about a time when you solved a problem innovatively.", a:"crashing racks"},
+  {q:"How do you normally do discovery on customer problems?", a:"Play the role - darkstore"}
+];
+
+const card = document.getElementById('card');
+const qText = document.getElementById('qText');
+const aText = document.getElementById('aText');
+const counter = document.getElementById('counter');
+const flipBtn = document.getElementById('flipBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+let current = -1;
+let order = [];
+
+// Shuffled queue so every card shows once before repeating
+function reshuffle() {
+  order = [...Array(CARDS.length).keys()];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+}
+
+function nextCard() {
+  if (order.length === 0) reshuffle();
+  // avoid immediate repeat of the same card
+  let idx = order.pop();
+  if (idx === current && order.length > 0) {
+    order.unshift(idx);
+    idx = order.pop();
+  }
+  current = idx;
+  card.classList.remove('flipped');
+  // update text after flip-back begins so answer isn't visible mid-turn
+  setTimeout(() => {
+    const c = CARDS[idx];
+    qText.textContent = c.q;
+    if (c.a && c.a.trim()) {
+      aText.textContent = c.a;
+      aText.classList.remove('empty');
+    } else {
+      aText.textContent = "(No answer recorded yet)";
+      aText.classList.add('empty');
+    }
+    counter.textContent = "Card " + (idx + 1) + " of " + CARDS.length;
+  }, card.classList.contains('flipped') ? 250 : 0);
+}
+
+function flip() {
+  card.classList.toggle('flipped');
+}
+
+card.addEventListener('click', flip);
+flipBtn.addEventListener('click', (e) => { e.stopPropagation(); flip(); });
+nextBtn.addEventListener('click', (e) => { e.stopPropagation(); nextCard(); });
+
+// Keyboard: space/enter flip, arrow/N next (nice on desktop too)
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); flip(); }
+  else if (e.code === 'ArrowRight' || e.key.toLowerCase() === 'n') { nextCard(); }
+});
+
+reshuffle();
+nextCard();
+</script>
+</body>
+</html>

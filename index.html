@@ -167,6 +167,59 @@
     padding: 16px 20px;
   }
   button:active { transform: scale(0.96); filter: brightness(1.05); }
+
+  /* Edit answer */
+  .badge {
+    display: inline-block;
+    font-size: 0.62rem;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    margin-left: 6px;
+    border-radius: 999px;
+    background: rgba(255,153,0,0.2);
+    color: var(--accent2);
+    vertical-align: middle;
+  }
+  .badge[hidden] { display: none; }
+  .mini {
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 10px;
+    color: var(--text);
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: none;
+  }
+  .mini.save {
+    color: #131921;
+    background: linear-gradient(180deg, var(--accent2), var(--accent));
+    border: none;
+  }
+  .mini.danger { color: #fca5a5; border-color: rgba(252,165,165,0.35); }
+  .editor { width: 100%; }
+  .editor textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 1.05rem;
+    line-height: 1.45;
+    color: var(--text);
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 12px;
+    padding: 12px;
+    resize: vertical;
+    outline: none;
+  }
+  .editor textarea:focus { border-color: var(--accent2); }
+  .editor-btns {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
 </style>
 </head>
 <body>
@@ -183,9 +236,22 @@
         <div class="face-hint">Tap to reveal answer</div>
       </div>
       <div class="face back">
-        <div class="face-label">Answer</div>
-        <div class="face-body"><div class="a" id="aText"></div></div>
-        <div class="face-hint">Tap to flip back</div>
+        <div class="face-label">Answer <span class="badge" id="editedBadge" hidden>edited</span></div>
+        <div class="face-body">
+          <div class="a" id="aText"></div>
+          <div class="editor" id="editor" hidden>
+            <textarea id="editArea" rows="6" placeholder="Type your answer…"></textarea>
+            <div class="editor-btns">
+              <button type="button" class="mini save" id="saveBtn">Save</button>
+              <button type="button" class="mini" id="cancelBtn">Cancel</button>
+              <button type="button" class="mini danger" id="resetBtn" hidden>Reset to Excel</button>
+            </div>
+          </div>
+        </div>
+        <div class="face-hint">
+          <button type="button" class="mini editBtn" id="editBtn">✏️ Edit answer</button>
+          <div style="margin-top:6px">Tap card to flip back</div>
+        </div>
       </div>
     </div>
   </div>
@@ -197,34 +263,81 @@
 
 <script>
 const CARDS = [
-  {q:"Tell me about a time you solved a pain point for customers.", a:"Space unlock. Customer hygiene"},
-  {q:"Tell me about a time when you dealt with a demanding customer.", a:"Work at night."},
-  {q:"Tell me about a time you used customer feedback to drive innovation.", a:"Electronic equipment"},
-  {q:"Tell me about a time you had to prioritize a product feature based on discovering a new customer need.", a:"Electronic equipment"},
-  {q:"Tell me about a time you went above and beyond for a customer.", a:"Chairs for training room."},
-  {q:"How do you build credibility with new reports on a team you haven't built yourself?", a:"Ship change"},
-  {q:"Can you give me an example of how you manage conflict?", a:"Procurement vs Design vs Bizfin"},
-  {q:"How do you earn the trust of your team members?", a:"Saying sorry."},
-  {q:"How have you convinced others to take action?", a:"Vendors - work. Procurement, budgeting etc."},
-  {q:"Tell me about a time you had to make short-term sacrifices for long-term gains.", a:"Adopting SPRT pan-Navy - classes, lectures, initial friction, 24hrs calls"},
-  {q:"Tell me about a time you made a bold and difficult decision.", a:""},
-  {q:"Describe a challenging situation in which you had to step into a leadership role.", a:"Fire onboard Trikand"},
-  {q:"Tell me about a time when you decided to tackle a problem that was outside the scope of your role.", a:"SPRT analysis - software was not my part"},
-  {q:"Tell me about a time when your project failed.", a:"First time entry into Kochi"},
-  {q:"Tell me about a time you improved a complex process.", a:"Racking in a store"},
-  {q:"Tell me about a time when you solved a complex problem.", a:"Falling racks"},
-  {q:"Tell me about a time when you solved a complex problem with scarce resources.", a:""},
-  {q:"How do you handle roadblocks or obstacles?", a:"Clearing space"},
-  {q:"Tell me about a time you made a decision based on your instincts.", a:"Lost helicopter"},
-  {q:"Tell me about a time you had to make a decision without much customer data.", a:"Navigation - harbours"},
-  {q:"Tell me about a time when you had to convince team members on something you proposed.", a:""},
-  {q:"Give me an example of a calculated risk you took where speed was critical.", a:"Trikand fire - anchoring"},
-  {q:"Tell me about a skill you recently learned.", a:"Streamlit and python to create UI programs"},
-  {q:"Tell me about a time you built out a process.", a:"SPRT"},
-  {q:"Tell me about a time you exceeded expectations.", a:"Prototype for loose staples"},
-  {q:"Tell me about a time when you solved a problem innovatively.", a:"crashing racks"},
-  {q:"How do you normally do discovery on customer problems?", a:"Play the role - darkstore"}
+  {"q": "Tell me about a time you solved a pain point for customers.", "a": "Space unlock. Customer hygiene"},
+  {"q": "Tell me about a time when you dealt with a demanding customer.", "a": "Operations - negotiation - space unlock"},
+  {"q": "Tell me about a time you used customer feedback to drive innovation.", "a": "Electronic equipment"},
+  {"q": "Tell me about a time you had to prioritize a product feature based on discovering a new customer need.", "a": "Electronic equipment"},
+  {"q": "Tell me about a time you went above and beyond for a customer.", "a": "Chairs for training room."},
+  {"q": "How do you build credibility with new reports on a team you haven't built yourself?", "a": "Ship change"},
+  {"q": "Can you give me an example of how you manage conflict?", "a": "Procurement vs Design vs Bizfin"},
+  {"q": "How do you earn the trust of your team members?", "a": "Saying sorry."},
+  {"q": "How have you convinced others to take action?", "a": "Vendors - work. Procurement, budgeting etc."},
+  {"q": "Tell me about a time you had to make short-term sacrifices for long-term gains.", "a": "Adopting SPRT pan-Navy - classes, lectures, initial friction, 24hrs calls"},
+  {"q": "Tell me about a time you made a bold and difficult decision.", "a": ""},
+  {"q": "Describe a challenging situation in which you had to step into a leadership role.", "a": "Fire onboard Trikand"},
+  {"q": "Tell me about a time when you decided to tackle a problem that was outside the scope of your role.", "a": "SPRT analysis - software was not my part"},
+  {"q": "Tell me about a time when your project failed.", "a": "First time entry into Kochi"},
+  {"q": "Tell me about a time you improved a complex process.", "a": "Racking in a store"},
+  {"q": "Tell me about a time when you solved a complex problem.", "a": "Falling racks"},
+  {"q": "Tell me about a time when you solved a complex problem with scarce resources.", "a": ""},
+  {"q": "How do you handle roadblocks or obstacles?", "a": "Clearing space"},
+  {"q": "Tell me about a time you made a decision based on your instincts.", "a": "Lost helicopter"},
+  {"q": "Tell me about a time you had to make a decision without much customer data.", "a": "Navigation - harbours"},
+  {"q": "Tell me about a time when you had to convince team members on something you proposed.", "a": ""},
+  {"q": "Give me an example of a calculated risk you took where speed was critical.", "a": "Trikand fire - anchoring"},
+  {"q": "Tell me about a skill you recently learned.", "a": "Streamlit and python to create UI programs"},
+  {"q": "Tell me about a time you built out a process.", "a": "SPRT"},
+  {"q": "Tell me about a time you exceeded expectations.", "a": "Prototype for loose staples"},
+  {"q": "Tell me about a time when you solved a problem innovatively.", "a": "crashing racks"},
+  {"q": "How do you normally do discovery on customer problems?", "a": "Play the role - darkstore"},
+  {"q": "Tell me about a time when you fired someone.", "a": "Trikand - sailor"},
+  {"q": "Tell me about a time you had a conflict with someone on your team. How did you resolve it?", "a": "Fight with CO - fuel issue"},
+  {"q": "Talk about your best and worst-performing team.", "a": "Commanding Officer - INS Kochi"},
+  {"q": "How would you motivate your team to perform better?", "a": "Autonomy"},
+  {"q": "Tell me about a time when you raised the bar.", "a": "Designing darkstores"},
+  {"q": "Tell me about a time when you made a decision based on data and were ultimately wrong.", "a": "Designing darkstores"},
+  {"q": "As a manager, how do you handle tradeoffs?", "a": ""},
+  {"q": "Give an example of a tough or critical piece of feedback you received.", "a": "From Junior - Trikand Kochi Harbour"},
+  {"q": "Tell me about a time you were creative.", "a": "3D packing logic - Best configuration"},
+  {"q": "Tell me about a time when you devised a simple solution to a complex problem.", "a": "Rack falling"},
+  {"q": "Tell me about when you had to sell an idea to upper management.", "a": "Rack falling"},
+  {"q": "Tell me about a time you had to convince engineers to implement a particular feature.", "a": ""},
+  {"q": "How do you prioritize if you have to work on 5 different projects?", "a": "Urgency and cost, flexible vs immediate deadline,"},
+  {"q": "How have you convinced others to take action?", "a": "Logics work to an extent. Relationships. 7 times rule. Persistent."},
+  {"q": "How have you managed risk in a project?", "a": "Planning for navigation and"},
+  {"q": "Describe a situation where you negotiated a win-win situation.", "a": "Procurement vs Design vs Bizfin"},
+  {"q": "How do you build credibility with new reports on a team you haven't built yourself?", "a": "Respect their opinions, give their autonomy. Become a guest first before the family."},
+  {"q": "Can you give me an example of how you manage conflict?", "a": ""},
+  {"q": "How do you earn the trust of your team members?", "a": "Apology and appreciation"},
+  {"q": "Tell me about a time when you had to go through several hoops to discover the root cause of a problem.", "a": "Falling racks"},
+  {"q": "Tell me about the most complex project you've worked on.", "a": "GTM"},
+  {"q": "How have you changed an opinion or direction using data?", "a": "Falling racks"},
+  {"q": "Tell me about a time when you decided based on data and were ultimately wrong.", "a": "New site model"},
+  {"q": "Tell me about a time when you had a disagreement with your manager.", "a": "CO - Trikand"},
+  {"q": "How do you manage difficult conversations?", "a": "Being vulnerable, listening"},
+  {"q": "Tell me about a time when you had an idea you proposed that was not agreed on.", "a": "new site model"}
 ];
+
+// --- Personal edits: stored in this browser's localStorage, layered on top
+// of the Excel data. Refreshing the card list from Excel never wipes these.
+const EDITS_KEY = 'amz-flashcard-edits';
+let edits = {};
+try { edits = JSON.parse(localStorage.getItem(EDITS_KEY) || '{}'); } catch (e) { edits = {}; }
+
+// Stable per-card key: question text, with " #2", " #3"… for duplicate questions
+(function assignKeys() {
+  const seen = {};
+  CARDS.forEach(c => {
+    const n = seen[c.q] = (seen[c.q] || 0) + 1;
+    c.key = n > 1 ? c.q + ' #' + n : c.q;
+  });
+})();
+
+function answerFor(c) { return (c.key in edits) ? edits[c.key] : c.a; }
+function isEdited(c) { return c.key in edits; }
+function saveEdits() {
+  try { localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); } catch (e) {}
+}
 
 const card = document.getElementById('card');
 const qText = document.getElementById('qText');
@@ -232,9 +345,17 @@ const aText = document.getElementById('aText');
 const counter = document.getElementById('counter');
 const flipBtn = document.getElementById('flipBtn');
 const nextBtn = document.getElementById('nextBtn');
+const editBtn = document.getElementById('editBtn');
+const editor = document.getElementById('editor');
+const editArea = document.getElementById('editArea');
+const saveBtn = document.getElementById('saveBtn');
+const cancelBtn = document.getElementById('cancelBtn');
+const resetBtn = document.getElementById('resetBtn');
+const editedBadge = document.getElementById('editedBadge');
 
 let current = -1;
 let order = [];
+let editing = false;
 
 // Shuffled queue so every card shows once before repeating
 function reshuffle() {
@@ -245,7 +366,21 @@ function reshuffle() {
   }
 }
 
+function renderAnswer() {
+  const c = CARDS[current];
+  const a = answerFor(c);
+  if (a && a.trim()) {
+    aText.textContent = a;
+    aText.classList.remove('empty');
+  } else {
+    aText.textContent = "(No answer recorded yet — tap ✏️ to add one)";
+    aText.classList.add('empty');
+  }
+  editedBadge.hidden = !isEdited(c);
+}
+
 function nextCard() {
+  if (editing) exitEdit();
   if (order.length === 0) reshuffle();
   // avoid immediate repeat of the same card
   let idx = order.pop();
@@ -253,26 +388,68 @@ function nextCard() {
     order.unshift(idx);
     idx = order.pop();
   }
+  const wasFlipped = card.classList.contains('flipped');
   current = idx;
   card.classList.remove('flipped');
   // update text after flip-back begins so answer isn't visible mid-turn
   setTimeout(() => {
-    const c = CARDS[idx];
-    qText.textContent = c.q;
-    if (c.a && c.a.trim()) {
-      aText.textContent = c.a;
-      aText.classList.remove('empty');
-    } else {
-      aText.textContent = "(No answer recorded yet)";
-      aText.classList.add('empty');
-    }
+    qText.textContent = CARDS[idx].q;
+    renderAnswer();
     counter.textContent = "Card " + (idx + 1) + " of " + CARDS.length;
-  }, card.classList.contains('flipped') ? 250 : 0);
+  }, wasFlipped ? 250 : 0);
 }
 
 function flip() {
+  if (editing) return; // don't flip away from an open editor
   card.classList.toggle('flipped');
 }
+
+// --- Edit mode ---
+function enterEdit() {
+  editing = true;
+  const c = CARDS[current];
+  editArea.value = answerFor(c);
+  resetBtn.hidden = !isEdited(c);
+  aText.hidden = true;
+  editor.hidden = false;
+  editBtn.hidden = true;
+  editArea.focus();
+}
+
+function exitEdit() {
+  editing = false;
+  editor.hidden = true;
+  aText.hidden = false;
+  editBtn.hidden = false;
+  renderAnswer();
+}
+
+saveBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const c = CARDS[current];
+  const val = editArea.value.trim();
+  if (val === c.a.trim()) {
+    delete edits[c.key]; // same as Excel — no override needed
+  } else {
+    edits[c.key] = val;
+  }
+  saveEdits();
+  exitEdit();
+});
+
+cancelBtn.addEventListener('click', (e) => { e.stopPropagation(); exitEdit(); });
+
+resetBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const c = CARDS[current];
+  delete edits[c.key];
+  saveEdits();
+  exitEdit();
+});
+
+editBtn.addEventListener('click', (e) => { e.stopPropagation(); enterEdit(); });
+editor.addEventListener('click', (e) => e.stopPropagation());
+editArea.addEventListener('click', (e) => e.stopPropagation());
 
 card.addEventListener('click', flip);
 flipBtn.addEventListener('click', (e) => { e.stopPropagation(); flip(); });
@@ -280,6 +457,7 @@ nextBtn.addEventListener('click', (e) => { e.stopPropagation(); nextCard(); });
 
 // Keyboard: space/enter flip, arrow/N next (nice on desktop too)
 document.addEventListener('keydown', (e) => {
+  if (editing || e.target === editArea) return; // typing in the editor
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); flip(); }
   else if (e.code === 'ArrowRight' || e.key.toLowerCase() === 'n') { nextCard(); }
 });
